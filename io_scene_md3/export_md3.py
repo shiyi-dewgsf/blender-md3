@@ -37,22 +37,26 @@ def get_textures(material):
     return textures
 
 
-def gather_shader_info(mesh):
-    """Return the active UV map and at most one shader from the first slot."""
+def gather_shader_info(mesh, slots):
+    """Return the active UV map and the first assigned material, if any."""
     uv_maps = mesh.uv_layers
     if not uv_maps:
         print('Warning: No UV maps found, zero filling will be used')
         return None, []
 
-    # Blender keeps empty material slots as None. Do not substitute another slot.
-    materials = mesh.materials
-    material = materials[0] if materials else None
-    if material is None:
-        print('Warning: No material in the first slot, zero filling will be used')
+    # Object-linked slots override the mesh, even when explicitly cleared.
+    # Modifiers can add materials that only exist on the evaluated mesh.
+    for i, material in enumerate(mesh.materials):
+        if i < len(slots) and slots[i].link == 'OBJECT':
+            material = slots[i].material
+        if material is not None:
+            break
+    else:
+        print('Warning: No materials assigned, zero filling will be used')
         return None, []
 
-    if len(materials) > 1:
-        print('Warning: Multiple material slots found, using the first slot')
+    if len(mesh.materials) > 1:
+        print('Warning: Multiple material slots found, using the first assigned material')
     if len(uv_maps) > 1:
         print('Warning: Multiple UV maps found, using the active map')
     return uv_maps.active.name, [material.name]
@@ -275,7 +279,7 @@ class MD3Exporter:
         self.mesh_owner = obj.evaluated_get(dg)
         self.mesh = self.mesh_owner.to_mesh()
 
-        self.mesh_uvmap_name, self.mesh_shader_list = gather_shader_info(self.mesh)
+        self.mesh_uvmap_name, self.mesh_shader_list = gather_shader_info(self.mesh, obj.material_slots)
         for shader_name in self.mesh_shader_list:
             self.check_name('シェーダー', prepare_name(shader_name))
         self.mesh_md3vert_to_loop, self.mesh_loop_to_md3vert = gather_vertices(

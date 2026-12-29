@@ -8,7 +8,8 @@ from io_scene_md3.import_md3 import MD3Importer
 
 def render_to_file(path):
     # Save to a literal path. Blender can interpret braces in temp paths as templates.
-    bpy.ops.render.render()
+    status = bpy.ops.render.render()
+    assert status == {'FINISHED'}
     result = next(img for img in bpy.data.images if img.type == 'RENDER_RESULT')
     result.save_render(str(path))
 
