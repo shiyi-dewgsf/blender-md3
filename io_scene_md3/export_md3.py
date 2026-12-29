@@ -37,12 +37,10 @@ def get_textures(material):
     return textures
 
 
-def return_single_mat(uv_maps,materials):
-    if len(uv_maps) == 1:
-        return uv_maps.active.name, materials[0]
-    elif len(uv_maps) > 1:
+def return_single_mat(uv_maps, materials):
+    if len(uv_maps) > 1:
         print('Warning: Multiple Shaders or/and UV maps found, only first will be chosen')
-        return uv_maps.active.name, materials[0]
+    return uv_maps.active.name, materials[:1]
 
 
 def gather_shader_info(mesh):
@@ -60,11 +58,9 @@ def gather_shader_info(mesh):
         print('Warning: No Materials found, zero filling will be used')
         return None, []
 
-    if len(materials) == 1:
-        return return_single_mat(uv_maps,materials)
-    else:
+    if len(materials) > 1:
         print('Warning: Multiple Shaders found, only first will be chosen')
-        return return_single_mat(uv_maps,materials)
+    return return_single_mat(uv_maps, materials)
 
 def get_normal_matrix(mesh_matrix):
     # 4x4 @ Vector3 treats the vector as a point (adds translation, keeps scale),
@@ -180,7 +176,7 @@ class MD3Exporter:
 
     def pack_surface_shader(self, i):
         return fmt.Shader.pack(
-            name=prepare_name(self.mesh_shader_list),
+            name=prepare_name(self.mesh_shader_list[i]),
             index=i,
         )
 
@@ -284,8 +280,8 @@ class MD3Exporter:
         self.mesh = self.mesh_owner.to_mesh()
 
         self.mesh_uvmap_name, self.mesh_shader_list = gather_shader_info(self.mesh)
-        if self.mesh_shader_list:
-            self.check_name('シェーダー', prepare_name(self.mesh_shader_list))
+        for shader_name in self.mesh_shader_list:
+            self.check_name('シェーダー', prepare_name(shader_name))
         self.mesh_md3vert_to_loop, self.mesh_loop_to_md3vert = gather_vertices(
             self.mesh,
             None if self.mesh_uvmap_name is None else self.mesh.uv_layers[self.mesh_uvmap_name].data)
