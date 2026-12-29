@@ -17,11 +17,15 @@ def test_export_doesnt_crash(tmpdir, simple_blend):
     (['First', 'Second'], 2, 'First'),
     (['Unused'], 0, None),
     ([], 1, None),
+    ([None], 0, None),
+    ([None], 1, None),
+    (['BodyPaint', None], 1, 'BodyPaint'),
+    ([None, 'Second'], 1, None),
 ])
 def test_surface_shaders(tmpdir, simple_blend, materials, uv_count, expected):
     mesh = bpy.context.selected_objects[0].data
     for name in materials:
-        mesh.materials.append(bpy.data.materials.new(name))
+        mesh.materials.append(bpy.data.materials.new(name) if name is not None else None)
     for _ in range(uv_count):
         mesh.uv_layers.new()
 

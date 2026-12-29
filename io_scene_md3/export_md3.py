@@ -37,30 +37,26 @@ def get_textures(material):
     return textures
 
 
-def return_single_mat(uv_maps, materials):
-    if len(uv_maps) > 1:
-        print('Warning: Multiple Shaders or/and UV maps found, only first will be chosen')
-    return uv_maps.active.name, materials[:1]
-
-
 def gather_shader_info(mesh):
-    'Returning uvmap name, texture name list'
+    """Return the active UV map and at most one shader from the first slot."""
     uv_maps = mesh.uv_layers
-    materials = [] 
-    for mat in mesh.materials:
-        materials.append(mat.name)
-
-    if len(uv_maps) <= 0:
+    if not uv_maps:
         print('Warning: No UV maps found, zero filling will be used')
         return None, []
-    
-    if len(materials) <= 0:
-        print('Warning: No Materials found, zero filling will be used')
+
+    # Blender keeps empty material slots as None. Do not substitute another slot.
+    materials = mesh.materials
+    material = materials[0] if materials else None
+    if material is None:
+        print('Warning: No material in the first slot, zero filling will be used')
         return None, []
 
     if len(materials) > 1:
-        print('Warning: Multiple Shaders found, only first will be chosen')
-    return return_single_mat(uv_maps, materials)
+        print('Warning: Multiple material slots found, using the first slot')
+    if len(uv_maps) > 1:
+        print('Warning: Multiple UV maps found, using the active map')
+    return uv_maps.active.name, [material.name]
+
 
 def get_normal_matrix(mesh_matrix):
     # 4x4 @ Vector3 treats the vector as a point (adds translation, keeps scale),
